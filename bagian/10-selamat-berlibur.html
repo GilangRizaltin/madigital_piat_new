@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Selamat Berlibur</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Amiri:wght@700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* =====================================================================
+   SELAMAT BERLIBUR — pesan perpisahan santri (layar penuh, versi RINGAN)
+   Palet & gaya mengikuti intro. Semua gerakan hanya memakai opacity &
+   transform (dikerjakan GPU) — tanpa blur, mask, atau bayangan buram.
+   ===================================================================== */
+      :root {
+        --lime: #d5e77b;
+        --emas: #e7c76a;
+        --krim: #fffde9;
+        --gelap: #041a17;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #041a17;
+        cursor: none;
+      }
+      html.standalone,
+      html.standalone body {
+        width: 100%;
+        height: 100%;
+      }
+      body {
+        position: relative;
+        font-family:
+          "Plus Jakarta Sans", "Segoe UI", system-ui, Arial, sans-serif;
+        color: var(--krim);
+      }
+      #kanvas {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        transform-origin: 0 0;
+        background: #041a17;
+      }
+      .lapis {
+        position: absolute;
+        inset: 0;
+      }
+
+      /* ===== LATAR ===== */
+      #bg {
+        background: radial-gradient(
+          60% 75% at 50% 48%,
+          #17634d 0%,
+          #0a4a3b 40%,
+          #041a17 100%
+        );
+      }
+      #cahaya {
+        background: radial-gradient(
+          38% 46% at 50% 50%,
+          rgba(231, 199, 106, 0.22),
+          rgba(231, 199, 106, 0) 75%
+        );
+        opacity: 0;
+        transition: opacity 2200ms ease;
+      }
+      #cahaya.on {
+        opacity: 1;
+      }
+      #vinyet {
+        background: radial-gradient(
+          70% 80% at 50% 50%,
+          rgba(1, 12, 10, 0) 45%,
+          rgba(1, 10, 8, 0.72) 100%
+        );
+      }
+
+      /* ===== HIASAN BINGKAI ===== */
+      .sudut {
+        position: absolute;
+        width: 120px;
+        height: 120px;
+        opacity: 0;
+        transition: opacity 1400ms ease;
+      }
+      .sudut::before,
+      .sudut::after {
+        content: "";
+        position: absolute;
+        background: var(--emas);
+      }
+      .sudut::before {
+        width: 100%;
+        height: 2px;
+      }
+      .sudut::after {
+        width: 2px;
+        height: 100%;
+      }
+      .sudut.a {
+        left: 64px;
+        top: 64px;
+      }
+      .sudut.b {
+        right: 64px;
+        top: 64px;
+        transform: scaleX(-1);
+      }
+      .sudut.c {
+        left: 64px;
+        bottom: 64px;
+        transform: scaleY(-1);
+      }
+      .sudut.d {
+        right: 64px;
+        bottom: 64px;
+        transform: scale(-1, -1);
+      }
+      .on .sudut,
+      .sudut.on {
+        opacity: 0.7;
+      }
+
+      #mark {
+        position: absolute;
+        left: 120px;
+        top: 110px;
+        z-index: 6;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 0.28em;
+        color: rgba(241, 244, 201, 0.8);
+        opacity: 0;
+        transform: translateY(14px);
+        transition:
+          opacity 1000ms ease,
+          transform 1000ms ease;
+      }
+      #mark i {
+        display: block;
+        width: 60px;
+        height: 2px;
+        background: var(--emas);
+      }
+      #mark.on {
+        opacity: 1;
+        transform: none;
+      }
+
+      /* ===== PESAN DI TENGAH ===== */
+      #pesan {
+        position: absolute;
+        left: 170px;
+        right: 170px;
+        top: 50%;
+        height: 0;
+        z-index: 5;
+      }
+      .isi {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        transform: translateY(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+      #arab {
+        font-family: "Amiri", "Noto Naskh Arabic", "Traditional Arabic", serif;
+        font-weight: 700;
+        font-size: 92px;
+        line-height: 1.7;
+        color: var(--emas);
+        opacity: 0;
+        transform: translateY(24px);
+      }
+      #teks {
+        width: 100%;
+        font-weight: 800;
+        font-size: 190px;
+        line-height: 1.08;
+        letter-spacing: -0.035em;
+        color: var(--krim);
+        text-shadow: 0 5px 0 rgba(0, 0, 0, 0.28);
+        text-wrap: balance;
+      }
+      .k {
+        display: inline-block;
+        opacity: 0;
+        transform: translateY(70px) scale(0.92);
+      }
+      .k.h {
+        color: var(--emas);
+      }
+      #garis {
+        width: 760px;
+        height: 3px;
+        margin-top: 34px;
+        background: linear-gradient(
+          90deg,
+          rgba(231, 199, 106, 0),
+          var(--emas) 25%,
+          var(--emas) 75%,
+          rgba(231, 199, 106, 0)
+        );
+        transform: scaleX(0);
+      }
+      #sub {
+        margin-top: 30px;
+        min-height: 44px;
+        font-size: 36px;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--lime);
+        opacity: 0;
+        transform: translateY(18px);
+      }
+
+      /* animasi masuk */
+      .masuk #arab {
+        animation: naikArab 900ms cubic-bezier(0.2, 0.9, 0.25, 1) 100ms forwards;
+      }
+      .masuk .k {
+        animation: rakit 900ms cubic-bezier(0.2, 0.9, 0.2, 1) forwards;
+        animation-delay: calc(var(--n) * 110ms + 350ms);
+      }
+      .masuk #garis {
+        animation: tarik 1100ms cubic-bezier(0.5, 0, 0.1, 1) var(--tg, 900ms)
+          forwards;
+      }
+      .masuk #sub {
+        animation: naikArab 900ms cubic-bezier(0.2, 0.9, 0.25, 1)
+          var(--ts, 1200ms) forwards;
+      }
+      @keyframes naikArab {
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes rakit {
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @keyframes tarik {
+        to {
+          transform: scaleX(1);
+        }
+      }
+      /* animasi keluar */
+      .keluar .isi {
+        animation: pergi 700ms cubic-bezier(0.5, 0, 0.8, 0.3) forwards;
+      }
+      @keyframes pergi {
+        from {
+          opacity: 1;
+          transform: translateY(-50%);
+        }
+        to {
+          opacity: 0;
+          transform: translateY(-50%) translateY(-34px);
+        }
+      }
+
+      /* ===== TITIK PENANDA PESAN (bawah) ===== */
+      #titik {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 108px;
+        z-index: 6;
+        display: flex;
+        justify-content: center;
+        gap: 14px;
+        opacity: 0;
+        transition: opacity 1000ms ease;
+      }
+      #titik.on {
+        opacity: 1;
+      }
+      #titik i {
+        display: block;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: rgba(231, 199, 106, 0.3);
+        transition:
+          transform 500ms ease,
+          background-color 500ms ease;
+      }
+      #titik i.aktif {
+        background: var(--emas);
+        transform: scale(1.6);
+      }
+
+      /* kilau kecil (loop ringan: hanya opacity + transform) */
+      .kilau {
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        z-index: 5;
+        opacity: 0;
+      }
+      .kilau::before,
+      .kilau::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        background: var(--emas);
+        border-radius: 2px;
+      }
+      .kilau::before {
+        width: 16px;
+        height: 2px;
+        margin: -1px 0 0 -8px;
+      }
+      .kilau::after {
+        width: 2px;
+        height: 16px;
+        margin: -8px 0 0 -1px;
+      }
+      .kilau.on {
+        animation: kerlip var(--d, 3s) ease-in-out infinite;
+        animation-delay: var(--w, 0s);
+      }
+      @keyframes kerlip {
+        0%,
+        100% {
+          opacity: 0;
+          transform: scale(0.3) rotate(0);
+        }
+        50% {
+          opacity: 0.95;
+          transform: scale(1.4) rotate(45deg);
+        }
+      }
+
+      /* layar hitam pembuka */
+      #tutup {
+        background: #041a17;
+        opacity: 1;
+        z-index: 20;
+        transition: opacity 1200ms ease;
+        pointer-events: none;
+      }
+      #tutup.buka {
+        opacity: 0;
+      }
+      #tutup.nutup {
+        opacity: 1;
+        transition: opacity 900ms ease;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="kanvas">
+      <div class="lapis" id="bg"></div>
+      <div class="lapis" id="cahaya"></div>
+      <div class="lapis" id="vinyet"></div>
+
+      <div class="sudut a"></div>
+      <div class="sudut b"></div>
+      <div class="sudut c"></div>
+      <div class="sudut d"></div>
+      <div id="mark"><span id="mk1"></span><i></i><span id="mk2"></span></div>
+
+      <div id="pesan">
+        <div class="isi" id="isi">
+          <div id="arab" lang="ar" dir="rtl"></div>
+          <div id="teks"></div>
+          <div id="garis"></div>
+          <div id="sub"></div>
+        </div>
+      </div>
+
+      <div id="titik"></div>
+
+      <div
+        class="kilau"
+        style="left: 400px; top: 300px; --d: 3.2s; --w: 0s"
+      ></div>
+      <div
+        class="kilau"
+        style="left: 1480px; top: 270px; --d: 2.8s; --w: 0.9s"
+      ></div>
+      <div
+        class="kilau"
+        style="left: 1560px; top: 700px; --d: 3.6s; --w: 1.7s"
+      ></div>
+      <div
+        class="kilau"
+        style="left: 330px; top: 740px; --d: 3s; --w: 2.4s"
+      ></div>
+      <div
+        class="kilau"
+        style="left: 960px; top: 190px; --d: 3.4s; --w: 0.5s"
+      ></div>
+
+      <div class="lapis" id="tutup"></div>
+    </div>
+
+    <script>
+      /* =====================================================================
+   PENGATURAN — ubah bagian ini saja
+   Daftarkan di pengaturan.js dengan  penuh:true  (layar penuh seperti intro).
+
+   PESAN: tiap pesan tampil bergantian dari atas ke bawah, lalu ulang ke awal.
+     teks : pesan utama (besar, di tengah). Kata yang diapit tanda *bintang*
+            ditampilkan berwarna emas. Ukuran huruf menyesuaikan panjang teks.
+     arab : (boleh '') tulisan Arab di atas pesan
+     sub  : (boleh '') keterangan kecil di bawah pesan
+     detik: (boleh dihapus) lama tampil pesan ini; bila dihapus dipakai WAKTU_PESAN
+   Hapus / tambah blok { ... } sesukamu.
+   ===================================================================== */
+      const PESAN = [
+        {
+          teks: "Selamat *Berlibur*",
+          arab: "عُطْلَةً سَعِيدَةً",
+          sub: "Libur Semester Ganjil 2026/2027",
+        },
+        {
+          teks: "Semoga *selamat* sampai tujuan",
+          arab: "رِحْلَةً سَعِيدَةً",
+          sub: "Hati-hati di perjalanan",
+        },
+        {
+          teks: "Berkumpullah bersama *keluarga* dengan penuh bahagia",
+          arab: "",
+          sub: "",
+        },
+        {
+          teks: "Hormati dan bantu *orang tua* di rumah",
+          arab: "بِرُّ الْوَالِدَيْنِ",
+          sub: "",
+        },
+        {
+          teks: "Jaga *sholat lima waktu* di mana pun berada",
+          arab: "حَافِظُوا عَلَى الصَّلَوَاتِ",
+          sub: "QS. Al-Baqarah: 238",
+        },
+        {
+          teks: "Tetap *murajaah* dan membaca Al-Qur’an setiap hari",
+          arab: "وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا",
+          sub: "QS. Al-Muzzammil: 4",
+        },
+        {
+          teks: "Jaga *nama baik* dirimu dan pesantren",
+          arab: "",
+          sub: "Tetap berakhlak mulia di mana pun berada",
+        },
+        // {
+        //   teks: "Kerjakan *tugas liburan* dengan baik dan jujur",
+        //   arab: "",
+        //   sub: "",
+        // },
+        {
+          teks: "Kami tunggu kalian *kembali* dengan semangat baru",
+          arab: "إِلَى اللِّقَاءِ",
+          sub: "Sampai jumpa kembali di pesantren",
+        },
+        {
+          teks: "Barakallahu *fiikum*",
+          arab: "بَارَكَ اللّٰهُ فِيكُمْ",
+          sub: "Keluarga Besar PIAT 12 Riau",
+          detik: 7,
+        },
+      ];
+
+      const WAKTU_PESAN = 5.5; // detik tiap pesan (bila tidak diisi "detik")
+      const MARK = ["PIAT 12 RIAU", "LIBURAN SEMESTER"]; // teks kecil kiri atas
+      const TAMPILKAN_TITIK = true; // titik penanda urutan pesan di bawah
+      const UKURAN_MAKS = 210; // ukuran huruf terbesar (px) untuk pesan pendek
+      const UKURAN_MIN = 80; // ukuran huruf terkecil (px) untuk pesan sangat panjang
+
+      /* ---------------- kode animasi (tidak perlu diubah) ---------------- */
+      const standalone = window.parent === window;
+      const $ = (id) => document.getElementById(id);
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const kirim = (o) => {
+        if (!standalone) {
+          try {
+            parent.postMessage(Object.assign({ mading: true }, o), "*");
+          } catch (e) {}
+        }
+      };
+      function skala() {
+        const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+        $("kanvas").style.transform =
+          `translate(${(innerWidth - 1920 * s) / 2}px,${(innerHeight - 1080 * s) / 2}px) scale(${s})`;
+      }
+      if (standalone) {
+        document.documentElement.classList.add("standalone");
+        skala();
+        addEventListener("resize", skala);
+      }
+      addEventListener("keydown", (e) => kirim({ type: "tombol", key: e.key }));
+      kirim({ type: "siap", warna: "#029a65", judul: "Selamat Berlibur" });
+
+      const esc = (s) =>
+        String(s == null ? "" : s).replace(
+          /[&<>"]/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+        );
+
+      /* "Selamat *Berlibur*" -> kata-kata; yang diapit * diberi warna emas */
+      function kata(teks) {
+        const bagian = String(teks).split("*");
+        let n = 0,
+          html = "";
+        bagian.forEach((seg, i) => {
+          seg
+            .split(/\s+/)
+            .filter(Boolean)
+            .forEach((w) => {
+              html += `<span class="k${i % 2 ? " h" : ""}" style="--n:${n++}">${esc(w)}</span> `;
+            });
+        });
+        return { html, jumlah: n };
+      }
+
+      /* kecilkan huruf sampai pesan muat di tengah layar (maks 3–4 baris) */
+      function pasKan() {
+        const t = $("teks"),
+          isi = $("isi");
+        let fs = UKURAN_MAKS;
+        const batas =
+          600 -
+          ($("arab").textContent ? 150 : 0) -
+          ($("sub").textContent ? 60 : 0);
+        t.style.fontSize = fs + "px";
+        while (
+          (t.offsetHeight > batas || t.scrollWidth > t.clientWidth + 2) &&
+          fs > UKURAN_MIN
+        ) {
+          fs -= 6;
+          t.style.fontSize = fs + "px";
+        }
+      }
+
+      const $titik = $("titik");
+      function bangunTitik() {
+        if (!TAMPILKAN_TITIK || PESAN.length < 2) return;
+        $titik.innerHTML = PESAN.map(() => "<i></i>").join("");
+      }
+      function tandaiTitik(k) {
+        const d = $titik.children;
+        for (let i = 0; i < d.length; i++)
+          d[i].className = i === k ? "aktif" : "";
+      }
+
+      async function tampil(k) {
+        const p = PESAN[k],
+          wadah = $("pesan");
+        const w = kata(p.teks);
+        wadah.className = "";
+        $("arab").textContent = p.arab || "";
+        $("arab").style.display = p.arab ? "" : "none";
+        $("sub").textContent = p.sub || "";
+        $("sub").style.display = p.sub ? "" : "none";
+        $("teks").innerHTML = w.html;
+        pasKan();
+        /* garis & keterangan kecil muncul setelah kata terakhir */
+        const habis = 350 + w.jumlah * 110 + 450;
+        $("isi").style.setProperty("--tg", habis + "ms");
+        $("isi").style.setProperty("--ts", habis + 250 + "ms");
+        void wadah.offsetWidth; // mulai ulang animasi
+        wadah.className = "masuk";
+        tandaiTitik(k);
+        await wait((p.detik || WAKTU_PESAN) * 1000 - 700);
+        wadah.className = "masuk keluar";
+        await wait(700);
+      }
+
+      async function jalankan() {
+        if (document.fonts && document.fonts.ready)
+          await Promise.race([document.fonts.ready, wait(1500)]);
+        $("mk1").textContent = MARK[0];
+        $("mk2").textContent = MARK[1];
+        bangunTitik();
+
+        /* pembuka */
+        await wait(200);
+        $("tutup").classList.add("buka");
+        $("cahaya").classList.add("on");
+        await wait(400);
+        document
+          .querySelectorAll(".sudut")
+          .forEach((e) => e.classList.add("on"));
+        $("mark").classList.add("on");
+        $titik.classList.add("on");
+        document
+          .querySelectorAll(".kilau")
+          .forEach((e) => e.classList.add("on"));
+        await wait(500);
+
+        for (let k = 0; k < PESAN.length; k++) await tampil(k);
+
+        /* penutup */
+        $("tutup").classList.add("nutup");
+        await wait(900);
+        kirim({ type: "selesai" });
+        if (standalone) setTimeout(() => location.reload(), 1500);
+      }
+      jalankan();
+    </script>
+  </body>
+</html>

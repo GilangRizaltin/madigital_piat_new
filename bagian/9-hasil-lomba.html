@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Hasil Pertandingan</title>
+    <link rel="stylesheet" href="../aset/bagian.css" />
+    <style>
+      .area {
+        --accent: #fbbf24;
+      }
+      .area.out > * {
+        animation: keluar 0.6s cubic-bezier(0.5, 0, 0.8, 0.3) forwards;
+      }
+
+      /* daftar pertandingan: tinggi tiap baris (--h) diatur otomatis lewat script */
+      .papan {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 14px;
+      }
+      .baris {
+        flex: none;
+        height: var(--h);
+        display: grid;
+        grid-template-columns: 410px 1fr auto 1fr;
+        align-items: center;
+        padding-right: 40px;
+        animation: masuk 0.75s cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+        animation-delay: calc(var(--i) * 110ms);
+      }
+
+      /* kiri: nama lomba + waktu */
+      .info {
+        height: 72%;
+        padding: 0 26px 0 36px;
+        border-right: 2px solid rgba(255, 255, 255, 0.12);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        min-width: 0;
+      }
+      .lm {
+        font-size: clamp(26px, calc(var(--h) * 0.2), 38px);
+        font-weight: 800;
+        line-height: 1.12;
+        letter-spacing: -0.4px;
+      }
+      .wk {
+        font-size: clamp(19px, calc(var(--h) * 0.14), 25px);
+        font-weight: 600;
+        color: var(--mut);
+      }
+      .jm {
+        font-size: clamp(21px, calc(var(--h) * 0.15), 28px);
+        font-weight: 800;
+        color: var(--accent);
+      }
+
+      /* tim */
+      .laga {
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 22px;
+      }
+      .laga.kiri {
+        justify-content: flex-end;
+        text-align: right;
+        padding-left: 24px;
+      }
+      .laga.kanan {
+        justify-content: flex-start;
+        text-align: left;
+        padding-right: 8px;
+      }
+      .tx {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .kiri .tx {
+        align-items: flex-end;
+      }
+      .kanan .tx {
+        align-items: flex-start;
+      }
+      .tn {
+        font-size: clamp(28px, calc(var(--h) * 0.22), 46px);
+        font-weight: 800;
+        line-height: 1.05;
+        letter-spacing: -0.5px;
+        overflow-wrap: anywhere;
+      }
+      .laga.kalah .tn {
+        color: #94a3b8;
+        font-weight: 700;
+      }
+      .laga.kalah .lg {
+        opacity: 0.55;
+      }
+      .mn {
+        padding: 3px 14px;
+        border-radius: 14px;
+        background: var(--w);
+        color: #0b1020;
+        font-size: clamp(15px, calc(var(--h) * 0.1), 20px);
+        font-weight: 800;
+        letter-spacing: 0.14em;
+      }
+      .lg {
+        flex: none;
+        width: calc(var(--h) * 0.62);
+        height: calc(var(--h) * 0.62);
+        display: block;
+        object-fit: contain;
+      }
+
+      /* skor */
+      .skor {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+      .sk {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        padding: 0 32px;
+        height: calc(var(--h) * 0.62);
+        min-width: calc(var(--h) * 1.5);
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.09);
+        border: 1.5px solid rgba(255, 255, 255, 0.14);
+        font-size: clamp(54px, calc(var(--h) * 0.46), 112px);
+        font-weight: 800;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      .sk i {
+        font-style: normal;
+        color: var(--mut);
+        font-weight: 700;
+        transform: translateY(-2px);
+      }
+      .sk b {
+        min-width: 0.62em;
+        text-align: center;
+      }
+      .sk b.kalah {
+        color: #64748b;
+      }
+      .sk.vs {
+        font-size: clamp(36px, calc(var(--h) * 0.3), 70px);
+        color: var(--mut);
+        letter-spacing: 0.08em;
+      }
+      .tag {
+        font-size: clamp(15px, calc(var(--h) * 0.1), 20px);
+        font-weight: 800;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--mut);
+        line-height: 1;
+      }
+
+      /* bila belum ada pertandingan */
+      .kosong {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        font-size: 44px;
+        font-weight: 700;
+        color: var(--mut);
+      }
+    </style>
+  </head>
+  <body>
+    <section class="title" id="title">
+      <div>
+        <div class="kicker" id="kicker"></div>
+        <h1 id="tTitle"></h1>
+        <p id="tSub"></p>
+      </div>
+      <div class="t-ar" id="tAr" lang="ar" dir="rtl"></div>
+    </section>
+    <div class="progress"><i id="bar"></i></div>
+    <main class="area" id="area"></main>
+
+    <script src="../aset/bagian.js"></script>
+    <script>
+      /* =====================================================================
+   HASIL PERTANDINGAN — Classmeeting MTs Al-Irsyad Tengaran 12 Riau
+
+   Satu section ini memuat BANYAK pertandingan. Bila pertandingan lebih dari
+   PER_HALAMAN, section otomatis membaginya menjadi beberapa halaman yang
+   tampil bergantian.
+
+   CARA MENAMBAH HASIL: salin satu blok { ... } di PERTANDINGAN, lalu isi:
+     lomba : nama lomba                    (mis. 'Liga Minisoccer')
+     waktu : 'TAHUN-BULAN-TANGGAL JAM:MENIT'  (mis. '2026-12-02 09:30')
+     tim1  : nama tim 1                    skor1 : skor tim 1 (angka)
+     tim2  : nama tim 2                    skor2 : skor tim 2 (angka)
+     logo1 : (boleh dikosongkan) gambar logo tim 1, mis. 'aset/logo-badr.png'
+     logo2 : (boleh dikosongkan) gambar logo tim 2
+   Logo kosong / gambar tidak ditemukan  -> otomatis tampil ilustrasi tim
+   (tiga siluet tanpa wajah) berwarna sesuai tim.
+   Skor dikosongkan (skor1:'' / skor2:'') -> tampil "VS" (belum dimainkan).
+
+   Logo tim juga bisa diisi SEKALI saja di LOGO_TIM supaya tidak mengetik
+   ulang di setiap pertandingan. Simpan gambar di folder aset/.
+
+   Pratinjau tampilan dengan data contoh: buka file ini dengan  ?contoh=1
+   Uji coba halaman tertentu:                 ?contoh=1&jumlah=7
+   ===================================================================== */
+
+      const TAHUN_AJARAN = "2026/2027";
+      const PER_HALAMAN = 4; // maksimal pertandingan per layar (1–4)
+      const WAKTU_PER_HALAMAN = 12; // detik tiap halaman
+      const TERBARU_DULU = true; // true = urut dari waktu terbaru ke terlama
+      const MAKS_PERTANDINGAN = 0; // 0 = tampilkan semua; mis. 12 = hanya 12 terbaru
+
+      /* logo tiap tim (diisi sekali). Kosong = ilustrasi otomatis.
+         Contoh:  Badr: 'aset/logo-badr.png'  */
+      const LOGO_TIM = {
+        Badr: "",
+        Uhud: "",
+        Khandaq: "",
+        Hunain: "",
+        Yarmuk: "",
+        Qadisiyyah: "",
+      };
+
+      /* warna tiap tim (dipakai untuk ilustrasi & sorotan pemenang) */
+      const WARNA_TIM = {
+        Badr: "#4ade80",
+        Uhud: "#fb7185",
+        Khandaq: "#38bdf8",
+        Hunain: "#fb923c",
+        Yarmuk: "#a78bfa",
+        Qadisiyyah: "#2dd4bf",
+      };
+
+      /* ---------- DAFTAR HASIL PERTANDINGAN (isi di sini) ---------- */
+      const PERTANDINGAN = [
+        {
+          lomba: "Liga Minisoccer",
+          waktu: "2026-12-01 17:30", // tahun-bulan-tanggal jam:menit
+          tim1: "Hunain",
+          skor1: 0,
+          tim2: "Yarmuk",
+          skor2: 0,
+          logo1: "",
+          logo2: "", // boleh kosong
+        },
+        {
+          lomba: "Liga Minisoccer",
+          waktu: "2026-12-01 17:30", // tahun-bulan-tanggal jam:menit
+          tim1: "Badr",
+          skor1: 3,
+          tim2: "Qadisiyyah",
+          skor2: 0,
+          logo1: "",
+          logo2: "", // boleh kosong
+        },
+      ];
+
+      /* data contoh — hanya tampil bila file dibuka dengan ?contoh=1 */
+      const CONTOH = [
+        {
+          lomba: "Liga Minisoccer",
+          waktu: "2026-12-02 09:30",
+          tim1: "Badr",
+          skor1: 3,
+          tim2: "Uhud",
+          skor2: 1,
+        },
+        {
+          lomba: "Liga Minisoccer",
+          waktu: "2026-12-02 10:15",
+          tim1: "Khandaq",
+          skor1: 2,
+          tim2: "Hunain",
+          skor2: 2,
+        },
+        {
+          lomba: "Badminton",
+          waktu: "2026-12-02 13:00",
+          tim1: "Yarmuk",
+          skor1: 0,
+          tim2: "Qadisiyyah",
+          skor2: 2,
+        },
+        {
+          lomba: "Tarik Tambang",
+          waktu: "2026-12-01 14:00",
+          tim1: "Uhud",
+          skor1: 1,
+          tim2: "Yarmuk",
+          skor2: 0,
+        },
+        {
+          lomba: "Spelling Bee",
+          waktu: "2026-12-01 10:00",
+          tim1: "Badr",
+          skor1: 85,
+          tim2: "Qadisiyyah",
+          skor2: 90,
+        },
+        {
+          lomba: "Cerdas Cermat",
+          waktu: "2026-12-01 08:00",
+          tim1: "Hunain",
+          skor1: 120,
+          tim2: "Khandaq",
+          skor2: 105,
+        },
+        {
+          lomba: "Wall Climbing",
+          waktu: "2026-12-03 09:00",
+          tim1: "Badr",
+          skor1: "",
+          tim2: "Hunain",
+          skor2: "",
+        },
+      ];
+
+      /* ---------------- kode tampilan (tidak perlu diubah) ---------------- */
+      const { $, esc, pad, wait } = Mading;
+      const WARNA_UTAMA = "#fbbf24";
+      Mading.init({ warna: WARNA_UTAMA, judul: "Hasil Pertandingan" });
+
+      const HARI_ID = [
+        "Minggu",
+        "Senin",
+        "Selasa",
+        "Rabu",
+        "Kamis",
+        "Jumat",
+        "Sabtu",
+      ];
+      const BULAN = [
+        "Januari",
+        "Februari",
+        "Maret",
+        "April",
+        "Mei",
+        "Juni",
+        "Juli",
+        "Agustus",
+        "September",
+        "Oktober",
+        "November",
+        "Desember",
+      ];
+      const Q = new URLSearchParams(location.search);
+
+      /* 'TAHUN-BULAN-TANGGAL JAM:MENIT' -> objek tanggal (atau null) */
+      function urai(s) {
+        const m =
+          /^\s*(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T]+(\d{1,2})[:.](\d{2}))?/.exec(
+            s || "",
+          );
+        if (!m) return null;
+        return {
+          d: new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)),
+          adaJam: m[4] != null,
+        };
+      }
+      const ada = (v) => v !== "" && v != null && !isNaN(Number(v));
+
+      /* warna tim: dari WARNA_TIM; tim lain dapat warna tetap berdasarkan namanya */
+      function warnaTim(nama) {
+        const k = String(nama || "")
+          .replace(/^\s*tim\s+/i, "")
+          .trim()
+          .toLowerCase();
+        for (const n in WARNA_TIM)
+          if (n.toLowerCase() === k) return WARNA_TIM[n];
+        let h = 0;
+        for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 360;
+        return "hsl(" + h + ",72%,64%)";
+      }
+      function logoTim(nama) {
+        const k = String(nama || "")
+          .replace(/^\s*tim\s+/i, "")
+          .trim()
+          .toLowerCase();
+        for (const n in LOGO_TIM)
+          if (n.toLowerCase() === k) return LOGO_TIM[n] || "";
+        return "";
+      }
+      /* 'aset/x.png' ditulis dari sudut pandang halaman utama -> dari folder bagian/ jadi '../aset/x.png' */
+      const jalur = (p) => (/^(aset|bagian)\//.test(p) ? "../" + p : p);
+
+      /* ilustrasi tim tanpa wajah: tiga siluet berwarna tim di dalam lencana bulat */
+      function ilustrasi(warna) {
+        return (
+          '<svg class="lg" viewBox="0 0 100 100" aria-hidden="true">' +
+          '<defs><clipPath id="c"><circle cx="50" cy="50" r="47"/></clipPath></defs>' +
+          '<circle cx="50" cy="50" r="48" fill="' +
+          warna +
+          '" fill-opacity=".18" stroke="' +
+          warna +
+          '" stroke-width="3"/>' +
+          '<g clip-path="url(#c)">' +
+          '<g fill="' +
+          warna +
+          '" fill-opacity=".62">' +
+          '<circle cx="25" cy="51" r="9"/><path d="M3 100Q3 63 25 63Q38 63 43 74L43 100Z"/>' +
+          '<circle cx="75" cy="51" r="9"/><path d="M97 100Q97 63 75 63Q62 63 57 74L57 100Z"/></g>' +
+          '<g fill="' +
+          warna +
+          '" stroke="#0b1020" stroke-width="2.5">' +
+          '<circle cx="50" cy="38" r="12"/><path d="M24 100Q24 56 50 56Q76 56 76 100Z"/></g>' +
+          "</g></svg>"
+        );
+      }
+      function logoHTML(nama, logo, warna) {
+        const p = logo || logoTim(nama);
+        if (!p) return ilustrasi(warna);
+        return (
+          '<img class="lg" alt="" data-w="' +
+          esc(warna) +
+          '" src="' +
+          esc(jalur(p)) +
+          '">'
+        );
+      }
+
+      function baris(m, i) {
+        const w1 = warnaTim(m.tim1),
+          w2 = warnaTim(m.tim2);
+        const main = ada(m.skor1) && ada(m.skor2);
+        const a = Number(m.skor1),
+          b = Number(m.skor2);
+        const menang = !main ? 0 : a > b ? 1 : b > a ? 2 : 0;
+        const seri = main && a === b;
+        const wm = menang === 1 ? w1 : menang === 2 ? w2 : WARNA_UTAMA;
+        const t = urai(m.waktu);
+        const tgl = t
+          ? HARI_ID[t.d.getDay()] +
+            ", " +
+            t.d.getDate() +
+            " " +
+            BULAN[t.d.getMonth()] +
+            " " +
+            t.d.getFullYear()
+          : "";
+        const jam =
+          t && t.adaJam
+            ? pad(t.d.getHours()) + "." + pad(t.d.getMinutes()) + " WIB"
+            : "";
+        const sisi = (n, nama, logo, w, kls) =>
+          `<div class="laga ${kls} ${menang && menang !== n ? "kalah" : ""}" style="--w:${w}">` +
+          (n === 1 ? "" : logoHTML(nama, logo, w)) +
+          `<div class="tx">${menang === n ? '<span class="mn">MENANG</span>' : ""}<span class="tn">${esc(nama)}</span></div>` +
+          (n === 1 ? logoHTML(nama, logo, w) : "") +
+          "</div>";
+        const skor = main
+          ? `<div class="sk"><b class="${menang === 2 ? "kalah" : ""}">${esc(m.skor1)}</b><i>:</i><b class="${menang === 1 ? "kalah" : ""}">${esc(m.skor2)}</b></div>` +
+            (seri ? '<div class="tag">Seri</div>' : "")
+          : '<div class="sk vs">VS</div><div class="tag">Belum dimainkan</div>';
+        return `<div class="kartu baris" style="--i:${i};--c:${wm}">
+          <div class="info"><div class="lm">${esc(m.lomba)}</div><div class="wk">${esc(tgl)}</div><div class="jm">${esc(jam)}</div></div>
+          ${sisi(1, m.tim1, m.logo1, w1, "kiri")}
+          <div class="skor">${skor}</div>
+          ${sisi(2, m.tim2, m.logo2, w2, "kanan")}
+        </div>`;
+      }
+
+      /* tinggi baris menyesuaikan jumlah pertandingan per halaman */
+      const TINGGI = { 1: 270, 2: 230, 3: 190, 4: 148 };
+
+      function susunHalaman() {
+        let daftar = (Q.get("contoh") ? CONTOH : PERTANDINGAN).slice();
+        const n = parseInt(Q.get("jumlah"), 10);
+        if (Q.get("contoh") && n > 0) {
+          const dasar = daftar.slice();
+          daftar = [];
+          for (let i = 0; i < n; i++) daftar.push(dasar[i % dasar.length]);
+        }
+        const kunci = (m) => {
+          const t = urai(m.waktu);
+          return t ? t.d.getTime() : 0;
+        };
+        if (TERBARU_DULU)
+          daftar = daftar
+            .map((m, i) => ({ m, i }))
+            .sort((x, y) => kunci(y.m) - kunci(x.m) || x.i - y.i)
+            .map((o) => o.m);
+        if (MAKS_PERTANDINGAN > 0) daftar = daftar.slice(0, MAKS_PERTANDINGAN);
+        /* bagi rata: mis. 5 pertandingan -> halaman 3 + 2, bukan 4 + 1 */
+        const per = Math.max(1, Math.min(4, PER_HALAMAN));
+        const jumlahHal = Math.max(1, Math.ceil(daftar.length / per));
+        const tiapHal = Math.ceil(daftar.length / jumlahHal) || 1;
+        const hal = [];
+        for (let i = 0; i < daftar.length; i += tiapHal)
+          hal.push(daftar.slice(i, i + tiapHal));
+        return { hal, tiapHal };
+      }
+
+      /* ganti logo yang gambarnya gagal dimuat dengan ilustrasi */
+      function pasangCadangan(root) {
+        root.querySelectorAll("img.lg[data-w]").forEach((img) => {
+          img.onerror = () => {
+            const d = document.createElement("div");
+            d.innerHTML = ilustrasi(img.dataset.w);
+            img.replaceWith(d.firstChild);
+          };
+          if (img.complete && img.naturalWidth === 0) img.onerror();
+        });
+      }
+
+      Mading.mulai(async () => {
+        const area = $("area");
+        const { hal, tiapHal } = susunHalaman();
+        const jml = hal.length || 1;
+        Mading.bar(jml * WAKTU_PER_HALAMAN * 1000);
+
+        for (let k = 0; k < jml; k++) {
+          area.classList.remove("out");
+          $("title").classList.remove("out");
+          Mading.judul({
+            kicker:
+              "Classmeeting " +
+              TAHUN_AJARAN +
+              (jml > 1 ? " · Halaman " + pad(k + 1) + " / " + pad(jml) : ""),
+            judul: "Hasil Pertandingan",
+            sub: "MTs Al-Irsyad Tengaran 12 Riau",
+            arab: "النَّتَائِج",
+          });
+          if (!hal.length) {
+            area.innerHTML =
+              '<div class="kosong">Belum ada hasil pertandingan.</div>';
+          } else {
+            area.innerHTML =
+              `<div class="papan" style="--h:${TINGGI[Math.min(4, tiapHal)]}px">` +
+              hal[k].map((m, i) => baris(m, i)).join("") +
+              "</div>";
+            pasangCadangan(area);
+          }
+          await wait(WAKTU_PER_HALAMAN * 1000 - 700);
+          area.classList.add("out");
+          $("title").classList.add("out");
+          await wait(700);
+        }
+        Mading.selesai();
+      });
+    </script>
+  </body>
+</html>
